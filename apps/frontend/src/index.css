@@ -1,0 +1,358 @@
+/**
+ * Глобальные стили приложения Avangard
+ *
+ * Использует Tailwind CSS v4 с директивой @import.
+ * Определяет кастомную цветовую палитру с розовым акцентом,
+ * а также глобальные CSS-переменные для темной темы.
+ *
+ * @module index.css
+ */
+
+@import "tailwindcss";
+
+/* -- Кастомная тема Avangard -- */
+@theme {
+  /* Основные цвета фона */
+  --color-background: #09090b;
+  --color-foreground: #fafafa;
+  --color-card: #0c0c10;
+  --color-card-foreground: #fafafa;
+  --color-popover: #0c0c10;
+  --color-popover-foreground: #fafafa;
+
+  /* Акцентный розовый */
+  --color-primary: #e11d8f;
+  --color-primary-foreground: #fafafa;
+  --color-primary-hover: #c4177e;
+
+  /* Вторичные цведа */
+  --color-secondary: #1a1a24;
+  --color-secondary-foreground: #fafafa;
+  --color-muted: #1a1a24;
+  --color-muted-foreground: #a1a1aa;
+  --color-accent: #1a1a24;
+  --color-accent-foreground: #fafafa;
+
+  /* Деструктивное действие */
+  --color-destructive: #ef4444;
+  --color-destructive-foreground: #fafafa;
+
+  /* Границы, кольца, ввод */
+  --color-border: #27272a;
+  --color-input: #27272a;
+  --color-ring: #e11d8f;
+
+  /* Радиусы */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+/* -- Базовые стили -- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border-color: var(--color-border);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family:
+    "Inter",
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+}
+
+/* -- Утилитарные анимации -- */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 20px rgba(225, 29, 143, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(225, 29, 143, 0.3);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.5s ease-out forwards;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-glow-pulse {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* -- Градиент для фона страниц авторизации -- */
+.auth-gradient {
+  background:
+    radial-gradient(
+      ellipse at 20% 50%,
+      rgba(225, 29, 143, 0.08) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 80% 20%,
+      rgba(139, 92, 246, 0.06) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 50% 80%,
+      rgba(6, 182, 212, 0.04) 0%,
+      transparent 50%
+    ),
+    var(--color-background);
+}
+
+/* -- Glassmorphism для карточек авторизации -- */
+.glass-card {
+  background: rgba(12, 12, 16, 0.7);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 1rem 1rem;
+}
+
+/* -- Анимированный логотип -- */
+@keyframes logo-letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.7);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes ripple-expand {
+  0% {
+    width: 0;
+    height: 0;
+    opacity: 0.5;
+  }
+  100% {
+    width: 400px;
+    height: 400px;
+    opacity: 0;
+  }
+}
+
+.logo-letter {
+  display: inline-block;
+  font-size: 4rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+  opacity: 0;
+  animation: logo-letter-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: color 0.25s ease, transform 0.25s ease, text-shadow 0.25s ease;
+}
+
+.logo-letter:hover {
+  color: var(--color-primary);
+  transform: translateY(-4px) scale(1.08);
+  text-shadow:
+    0 0 24px rgba(225, 29, 143, 0.6),
+    0 0 48px rgba(225, 29, 143, 0.25);
+}
+
+.logo-ripple {
+  position: absolute;
+  border-radius: 50%;
+  border: 2px solid rgba(225, 29, 143, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: ripple-expand 1s ease-out forwards;
+  box-shadow:
+    0 0 8px rgba(225, 29, 143, 0.3),
+    inset 0 0 8px rgba(225, 29, 143, 0.1);
+}
+
+/* -- Скроллбар (общий) -- */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* -- Тонкий скроллбар для сайдбаров -- */
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+.sidebar-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 2px;
+}
+.sidebar-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* -- Kanban горизонтальный скроллбар (Chrome, Firefox, Safari) -- */
+.kanban-scroll {
+  /* Firefox */
+  scrollbar-width: auto;
+  scrollbar-color: #27272a transparent;
+}
+.kanban-scroll::-webkit-scrollbar {
+  height: 6px;
+  width: 0;
+}
+.kanban-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.kanban-scroll::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 3px;
+}
+.kanban-scroll::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* -- Анимации для Radix UI Dialog (shadcn/ui) -- */
+@keyframes animate-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translate(-50%, -48%);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate(-50%, -50%);
+  }
+}
+
+@keyframes animate-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translate(-50%, -50%);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95) translate(-50%, -48%);
+  }
+}
+
+.animate-in {
+  animation: animate-in 0.2s ease-out;
+}
+
+.animate-out {
+  animation: animate-out 0.15s ease-in;
+}
+
+/* -- Radix Select: акцентный фон выбранного элемента -- */
+[data-radix-select-viewport] [data-state="checked"] {
+  background-color: rgba(225, 29, 143, 0.15);
+  color: var(--color-primary);
+}
+
+[data-radix-select-viewport] [role="option"]:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+[data-radix-select-viewport] [data-state="checked"]:hover {
+  background-color: rgba(225, 29, 143, 0.2);
+}
+
+/* -- Анимация точек индикатора набора текста -- */
+@keyframes typing-dot {
+  0%, 60%, 100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+/* -- Анимация подсветки найденного сообщения (поиск Ctrl+K) -- */
+@keyframes highlight-blink {
+  0% {
+    background-color: transparent;
+  }
+  15% {
+    background-color: hsl(var(--primary) / 0.15);
+  }
+  30% {
+    background-color: transparent;
+  }
+  45% {
+    background-color: hsl(var(--primary) / 0.12);
+  }
+  60% {
+    background-color: transparent;
+  }
+  75% {
+    background-color: hsl(var(--primary) / 0.08);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.animate-highlight-blink {
+  animation: highlight-blink 2s ease-out;
+}

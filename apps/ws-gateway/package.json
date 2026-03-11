@@ -1,0 +1,21 @@
+{
+  "name": "ws-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WebSocket Gateway Avangard — real-time доставка событий через Redis Pub/Sub",
+  "main": "./src/index.ts",
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "start": "bun run src/index.ts",
+    "test": "bun test --env-file=../../.env"
+  },
+  "dependencies": {
+    "elysia": "^1.4.0",
+    "ioredis": "^5.4.0",
+    "jose": "^6.0.0",
+    "@avangard/types": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

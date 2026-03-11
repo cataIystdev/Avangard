@@ -1,0 +1,392 @@
+# Avangard — Docker Compose для локальной разработки
+# Поднимает ВСЕ сервисы: инфраструктуру + бэкенд
+# Запуск: docker compose up -d
+# Логи: docker compose logs -f <service-name>
+
+services:
+  # ==========================================
+  # ИНФРАСТРУКТУРА
+  # ==========================================
+
+  # PostgreSQL — основная база данных
+  postgres:
+    image: postgres:16-alpine
+    container_name: avangard-postgres
+    restart: unless-stopped
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_USER: avangard
+      POSTGRES_PASSWORD: avangard_C4741i57D3v!1337secret
+      POSTGRES_DB: avangard_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U avangard -d avangard_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - avangard-network
+
+  # Redis — кэш для токенов и Pub/Sub
+  redis:
+    image: redis:7-alpine
+    container_name: avangard-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - avangard-network
+
+  # ScyllaDB — хранилище сообщений
+  scylladb:
+    image: scylladb/scylla:6.2
+    container_name: avangard-scylladb
+    restart: unless-stopped
+    ports:
+      - "9042:9042"
+    command: --smp 1 --memory 512M --overprovisioned 1 --developer-mode 1
+    volumes:
+      - scylla_data:/var/lib/scylla
+    healthcheck:
+      test: ["CMD-SHELL", "nodetool status | grep -q UN"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    networks:
+      - avangard-network
+
+  # MinIO — S3-совместимое хранилище
+  minio:
+    image: minio/minio:latest
+    container_name: avangard-minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-avangard_minio_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-avangard_minio_password}
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - avangard-network
+
+  # Elasticsearch — полнотекстовый поиск
+  elasticsearch:
+    image: elasticsearch:8.15.0
+    container_name: avangard-elasticsearch
+    restart: unless-stopped
+    ports:
+      - "9200:9200"
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:9200 >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - avangard-network
+
+  # LiveKit — WebRTC SFU для голоса/видео
+  livekit:
+    image: livekit/livekit-server:latest
+    container_name: avangard-livekit
+    restart: unless-stopped
+    ports:
+      - "7880:7880"
+      - "7882-7892:7882-7892/udp"
+    command: --dev --node-ip=127.0.0.1 --bind 0.0.0.0
+    environment:
+      LIVEKIT_KEYS: "devkey: secret"
+    networks:
+      - avangard-network
+
+  # ==========================================
+  # БЭКЕНД-СЕРВИСЫ
+  # ==========================================
+
+  # Auth Service — регистрация, логин, JWT
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: auth-service
+    container_name: avangard-auth-service
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: postgresql://avangard:avangard_C4741i57D3v!1337secret@postgres:5432/avangard_db
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-15m}
+      REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-7d}
+      AUTH_SERVICE_PORT: 3001
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - avangard-network
+
+  # API Gateway — единая точка входа
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: api-gateway
+    container_name: avangard-api-gateway
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      GATEWAY_PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:3001
+      CORE_SERVICE_URL: http://core-service:3002
+      MESSAGES_SERVICE_URL: http://messages-service:3003
+      STORAGE_SERVICE_URL: http://storage-service:3005
+      SEARCH_SERVICE_URL: http://search-service:3006
+      VOICE_SERVICE_URL: http://voice-service:3007
+      BOARD_SERVICE_URL: http://board-service:3008
+      JWT_SECRET: ${JWT_SECRET}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - auth-service
+    networks:
+      - avangard-network
+
+  # Core Service — серверы, каналы, роли
+  core-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: core-service
+    container_name: avangard-core-service
+    restart: unless-stopped
+    ports:
+      - "3002:3002"
+    environment:
+      DATABASE_URL: postgresql://avangard:avangard_C4741i57D3v!1337secret@postgres:5432/avangard_db
+      REDIS_URL: redis://redis:6379
+      CORE_SERVICE_PORT: 3002
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - avangard-network
+
+  # Messages Service — CRUD сообщений
+  messages-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: messages-service
+    container_name: avangard-messages-service
+    restart: unless-stopped
+    ports:
+      - "3003:3003"
+    environment:
+      SCYLLA_HOSTS: scylladb:9042
+      SCYLLA_KEYSPACE: avangard_messages
+      REDIS_URL: redis://redis:6379
+      MESSAGES_SERVICE_PORT: 3003
+      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgresql://avangard:avangard_C4741i57D3v!1337secret@postgres:5432/avangard_db
+    depends_on:
+      scylladb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - avangard-network
+
+  # WebSocket Gateway — real-time соединения
+  ws-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: ws-gateway
+    container_name: avangard-ws-gateway
+    restart: unless-stopped
+    ports:
+      - "3004:3004"
+    environment:
+      REDIS_URL: redis://redis:6379
+      WS_GATEWAY_PORT: 3004
+      JWT_SECRET: ${JWT_SECRET}
+      MESSAGES_SERVICE_URL: http://messages-service:3003
+      CORE_SERVICE_URL: http://core-service:3002
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - avangard-network
+
+  # Storage Service — загрузка файлов (MinIO/S3)
+  storage-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: storage-service
+    container_name: avangard-storage-service
+    restart: unless-stopped
+    ports:
+      - "3005:3005"
+    environment:
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-avangard_minio_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-avangard_minio_password}
+      MINIO_PUBLIC_URL: http://localhost:9000
+      STORAGE_SERVICE_PORT: 3005
+      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgresql://avangard:avangard_C4741i57D3v!1337secret@postgres:5432/avangard_db
+    depends_on:
+      - minio
+    networks:
+      - avangard-network
+
+  # Search Service — полнотекстовый поиск
+  search-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: search-service
+    container_name: avangard-search-service
+    restart: unless-stopped
+    ports:
+      - "3006:3006"
+    environment:
+      ELASTICSEARCH_NODE: http://elasticsearch:9200
+      SEARCH_SERVICE_PORT: 3006
+      JWT_SECRET: ${JWT_SECRET}
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://avangard:avangard_C4741i57D3v!1337secret@postgres:5432/avangard_db
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - avangard-network
+
+  # Voice Service — голосовые/видео каналы
+  voice-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: voice-service
+    container_name: avangard-voice-service
+    restart: unless-stopped
+    ports:
+      - "3007:3007"
+    environment:
+      DATABASE_URL: postgresql://avangard:avangard_C4741i57D3v!1337secret@postgres:5432/avangard_db
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-secret}
+      LIVEKIT_URL: http://livekit:7880
+      VOICE_SERVICE_PORT: 3007
+      JWT_SECRET: ${JWT_SECRET}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      - livekit
+    networks:
+      - avangard-network
+
+  # Board Service — Kanban-доски
+  board-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: board-service
+    container_name: avangard-board-service
+    restart: unless-stopped
+    ports:
+      - "3008:3008"
+    environment:
+      DATABASE_URL: postgresql://avangard:avangard_C4741i57D3v!1337secret@postgres:5432/avangard_db
+      REDIS_URL: redis://redis:6379
+      BOARD_SERVICE_PORT: 3008
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - avangard-network
+
+  # AI Bot Service — AI-ассистент
+  ai-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: ai-bot-service
+    container_name: avangard-ai-bot
+    restart: unless-stopped
+    ports:
+      - "3009:3009"
+    environment:
+      PORT: 3009
+      REDIS_URL: redis://redis:6379
+      SCYLLA_CONTACT_POINTS: scylladb
+      ONLYSQ_API_KEY: ${ONLYSQ_API_KEY}
+      DATABASE_URL: postgresql://avangard:avangard_C4741i57D3v!1337secret@postgres:5432/avangard_db
+    depends_on:
+      redis:
+        condition: service_healthy
+      scylladb:
+        condition: service_healthy
+    networks:
+      - avangard-network
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  scylla_data:
+    driver: local
+  minio_data:
+    driver: local
+  es_data:
+    driver: local
+
+networks:
+  avangard-network:
+    driver: bridge

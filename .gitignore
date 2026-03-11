@@ -1,0 +1,32 @@
+# Зависимости
+node_modules/
+
+# Переменные окружения (секреты)
+.env
+.env.local
+.env.*.local
+
+# Артефакты сборки
+dist/
+*.tsbuildinfo
+
+# Логи
+*.log
+npm-debug.log*
+
+# Системные файлы
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.agent/
+# Bun
+bun.lockb
+
+# Временные файлы
+tmp/
+temp/

@@ -1,0 +1,22 @@
+{
+  "name": "search-service",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "test": "bun test --env-file=../../.env"
+  },
+  "dependencies": {
+    "elysia": "^1.2.0",
+    "@elysiajs/swagger": "^1.2.0",
+    "@elastic/elasticsearch": "^8.15.0",
+    "@elastic/transport": "^8.8.0",
+    "ioredis": "^5.4.1",
+    "@avangard/types": "workspace:*",
+    "@avangard/db": "workspace:*"
+  },
+  "devDependencies": {
+    "bun-types": "latest"
+  }
+}

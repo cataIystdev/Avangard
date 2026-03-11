@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1772442352888,
+      "tag": "0000_uneven_solo",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1772444286310,
+      "tag": "0001_overrated_moondragon",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1772464659264,
+      "tag": "0002_mighty_dormammu",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1772623268460,
+      "tag": "0003_rbac_roles_overwrites",
+      "breakpoints": true
+    }
+  ]
+}
